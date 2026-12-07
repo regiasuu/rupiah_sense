@@ -1,0 +1,39 @@
+name: rupiah_sense
+description: "Aplikasi pembaca nilai mata uang Rupiah untuk pengguna tunanetra."
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: '>=3.0.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+  cupertino_icons: ^1.0.6
+
+  # Kamera live feed
+  camera: ^0.10.5+9
+
+  # Inferensi model TFLite
+  tflite_flutter: ^0.12.0
+
+  # Text-to-Speech untuk aksesibilitas
+  flutter_tts: ^4.0.2
+
+  # Image processing (resize, convert format) untuk preprocessing frame kamera
+  image: ^4.1.7
+
+  # Untuk vibration feedback (opsional, tambahan aksesibilitas)
+  vibration: ^3.2.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^3.0.0
+
+flutter:
+  uses-material-design: true
+
+  assets:
+    - assets/models/best_int8.tflite

@@ -1,0 +1,12 @@
+kelas,jumlah_scan,jumlah_valid,jumlah_invalid,jumlah_augmentasi,jumlah_final,status
+kertas_rp1000,184,184,0,0,100,OK
+kertas_rp2000,278,278,0,0,100,OK
+kertas_rp5000,227,227,0,0,100,OK
+kertas_rp10000,252,252,0,0,100,OK
+kertas_rp20000,214,214,0,0,100,OK
+kertas_rp50000,272,272,0,0,100,OK
+kertas_rp100000,227,227,0,0,100,OK
+koin_rp100,161,161,0,0,100,OK
+koin_rp200,173,173,0,0,100,OK
+koin_rp500,211,211,0,0,100,OK
+koin_rp1000,219,219,0,0,100,OK

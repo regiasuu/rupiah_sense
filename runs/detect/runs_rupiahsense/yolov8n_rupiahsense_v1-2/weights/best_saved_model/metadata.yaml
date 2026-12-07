@@ -1,0 +1,32 @@
+description: Ultralytics best model trained on dataset_rupiah_bersih\data.yaml
+author: Ultralytics
+date: '2026-07-20T00:08:08.320957'
+version: 8.4.82
+license: AGPL-3.0 License (https://ultralytics.com/license)
+docs: https://docs.ultralytics.com
+stride: 32
+task: detect
+batch: 1
+imgsz:
+- 640
+- 640
+names:
+  0: kertas_rp1000
+  1: kertas_rp2000
+  2: kertas_rp5000
+  3: kertas_rp10000
+  4: kertas_rp20000
+  5: kertas_rp50000
+  6: kertas_rp100000
+  7: koin_rp100
+  8: koin_rp200
+  9: koin_rp500
+  10: koin_rp1000
+args:
+  data: dataset_rupiah_bersih/data.yaml
+  batch: 1
+  fraction: 1.0
+  quantize: 8
+  nms: false
+channels: 3
+end2end: false

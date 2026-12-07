@@ -1,0 +1,17 @@
+
+train: train/images
+val: val/images
+
+nc: 11
+names:
+  0: kertas_rp1000
+  1: kertas_rp2000
+  2: kertas_rp5000
+  3: kertas_rp10000
+  4: kertas_rp20000
+  5: kertas_rp50000
+  6: kertas_rp100000
+  7: koin_rp100
+  8: koin_rp200
+  9: koin_rp500
+  10: koin_rp1000
