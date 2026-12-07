@@ -69,20 +69,40 @@ class _CameraScreenState extends State<CameraScreen> {
   }
 
   void _processCameraFrame(CameraImage image) async {
+    final Stopwatch totalStopwatch = Stopwatch()..start();
+
     _frameSkipCounter++;
     if (_frameSkipCounter % _frameSkipRate != 0) return;
     if (_isDetecting) return;
 
     _isDetecting = true;
     try {
-      final detection = await _detector.detect(image);
+      final result = await _detector.detectWithTiming(image);
 
-      if (detection != null) {
+      if (result != null) {
+        final detection = result.detection;
         setState(() {
           _lastDetection = detection;
           _statusText = detection.className;
         });
-        await _ttsService.speakDetection(detection.className);
+
+        bool logged = false;
+        await _ttsService.speakDetection(
+          detection.className,
+          onStart: () {
+            if (logged) return;
+            logged = true;
+            totalStopwatch.stop();
+            final double totalMs = totalStopwatch.elapsedMicroseconds / 1000.0;
+            debugPrint(
+              'LAT,${detection.className},'
+              '${result.preprocessingMs.toStringAsFixed(3)},'
+              '${result.inferenceMs.toStringAsFixed(3)},'
+              '${result.postprocessingMs.toStringAsFixed(3)},'
+              '${totalMs.toStringAsFixed(3)}',
+            );
+          },
+        );
       }
     } catch (e) {
       debugPrint("Error saat deteksi: $e");

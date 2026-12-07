@@ -31,6 +31,21 @@ class Rect {
   Rect(this.x, this.y, this.width, this.height);
 }
 
+/// Hasil deteksi beserta durasi per tahap (ms) dari Stopwatch lokal per-frame.
+class DetectionResult {
+  final Detection detection;
+  final double preprocessingMs;
+  final double inferenceMs;
+  final double postprocessingMs;
+
+  DetectionResult({
+    required this.detection,
+    required this.preprocessingMs,
+    required this.inferenceMs,
+    required this.postprocessingMs,
+  });
+}
+
 class CurrencyDetector {
   static const List<String> classNames = [
     "Seribu Rupiah kertas",       // kertas_rp1000
@@ -100,12 +115,22 @@ class CurrencyDetector {
   /// Mengembalikan deteksi dengan confidence tertinggi setelah NMS,
   /// atau null kalau tidak ada objek yang lolos threshold.
   Future<Detection?> detect(CameraImage cameraImage) async {
+    final result = await detectWithTiming(cameraImage);
+    return result?.detection;
+  }
+
+  /// Sama seperti [detect], namun juga mengembalikan durasi lokal per-frame
+  /// (preprocessing, inferensi, postprocessing) dalam milidetik.
+  Future<DetectionResult?> detectWithTiming(CameraImage cameraImage) async {
     if (!_isLoaded) return null;
 
+    final preSw = Stopwatch()..start();
     final outputShape = _interpreter.getOutputTensor(0).shape;
     final numChannels = outputShape[1]; // 15
     final numAnchors = outputShape[2]; // 8400
 
+    final infSw = Stopwatch();
+    final postSw = Stopwatch();
     List<Detection> detections;
     final dynamic inputBuffer = _isInputFloat32 
         ? _preprocessCameraImageToFloat32(cameraImage) 
@@ -114,12 +139,18 @@ class CurrencyDetector {
     if (_isOutputFloat32) {
       final List reshapedOutput = List.filled(1 * numChannels * numAnchors, 0.0)
           .reshape([1, numChannels, numAnchors]);
+      final List reshapedInput =
+          (inputBuffer as List).reshape([1, inputSize, inputSize, 3]);
+      preSw.stop();
 
+      infSw.start();
       _interpreter.run(
-        (inputBuffer as List).reshape([1, inputSize, inputSize, 3]),
+        reshapedInput,
         reshapedOutput,
       );
+      infSw.stop();
 
+      postSw.start();
       detections = _decodeOutputFloat32(
         reshapedOutput,
         numChannels,
@@ -128,12 +159,18 @@ class CurrencyDetector {
     } else {
       final List reshapedOutput = List.filled(1 * numChannels * numAnchors, 0)
           .reshape([1, numChannels, numAnchors]);
+      final List reshapedInput =
+          (inputBuffer as List).reshape([1, inputSize, inputSize, 3]);
+      preSw.stop();
 
+      infSw.start();
       _interpreter.run(
-        (inputBuffer as List).reshape([1, inputSize, inputSize, 3]),
+        reshapedInput,
         reshapedOutput,
       );
+      infSw.stop();
 
+      postSw.start();
       detections = _decodeOutputInt8(
         reshapedOutput,
         numChannels,
@@ -141,16 +178,29 @@ class CurrencyDetector {
       );
     }
 
-    if (detections.isEmpty) return null;
+    if (detections.isEmpty) {
+      postSw.stop();
+      return null;
+    }
 
     // 6. NMS untuk hilangkan box yang tumpang tindih
     final finalDetections = _nonMaxSuppression(detections);
 
-    if (finalDetections.isEmpty) return null;
+    if (finalDetections.isEmpty) {
+      postSw.stop();
+      return null;
+    }
 
     // 7. Kembalikan deteksi dengan confidence tertinggi
     finalDetections.sort((a, b) => b.confidence.compareTo(a.confidence));
-    return finalDetections.first;
+    postSw.stop();
+
+    return DetectionResult(
+      detection: finalDetections.first,
+      preprocessingMs: preSw.elapsedMicroseconds / 1000.0,
+      inferenceMs: infSw.elapsedMicroseconds / 1000.0,
+      postprocessingMs: postSw.elapsedMicroseconds / 1000.0,
+    );
   }
 
   // --- Preprocessing: CameraImage (YUV420) -> Float32List (Resized 640x640 & Rotated 90° CW) ---
